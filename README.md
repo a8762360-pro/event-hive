@@ -1,8 +1,8 @@
-## Backend Development Summary (Bookings & Events)
+## Backend Development Summary (Event Hiv)
 
 This section covers recent backend updates for the event and booking management system, focusing on data formatting, validation, and centralized error handling.
 
-### Key Updates
+Main subjects
 
 **Event Creation (`create_event`):** Added validation for required fields (`title`, `description`, `category`, `date`, `location`, `total_seats`, `price`) and set `available_seats` based on `total_seats` when inserting a new event.
 
