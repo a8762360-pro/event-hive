@@ -20,7 +20,6 @@ const verify_token: RequestHandler = async (req, res, next) => {
 
         next();
     } catch (error: any) {
-        // throw new Error("Invalid or expired token")
         res.status(401).json({
             success: false,
             message: "unauthorized access"

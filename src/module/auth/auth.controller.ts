@@ -12,7 +12,7 @@ const user_register: RequestHandler = async (req, res) => {
     } catch (error: any) {
         res.status(400).json({
             success: false,
-            message: " email already registered",
+            message: "email already registered",
         })
     }
 }
@@ -30,10 +30,6 @@ const user_login: RequestHandler = async (req, res, next) => {
             }
         })
     } catch (error: any) {
-        // res.status(401).json({
-        //     success: false,
-        //     message: "invalid email or password",
-        // })
         next(error)
     }
 }

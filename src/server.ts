@@ -4,10 +4,6 @@ import config from "./config"
 import { init_database } from "./config/initDB"
 const port = 3000
 
-// console.log(config)
-
-
-
 const start_server = async () => {
     try {
         init_database();

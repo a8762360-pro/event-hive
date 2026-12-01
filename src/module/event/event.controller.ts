@@ -167,10 +167,6 @@ const delete_event: RequestHandler = async (req, res, next) => {
 
     } catch (error) {
         next(error)
-        // res.status(error?.statusCode || 500).json({
-        //     success: false,
-        //     message: error?.message || "event deleted failed",
-        // })
     }
 }
 
