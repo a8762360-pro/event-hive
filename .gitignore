@@ -4,4 +4,4 @@ node_modules/
 .vercel
 dist
 tsup.config.ts
-vercel.json
+vercel.jsondist/
