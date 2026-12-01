@@ -66,7 +66,7 @@ const create_event = async (payload: create_event) => {
 const get_all_events = async () => {
     const result = await pool.query(`
         SELECT * FROM events`);
-    return result.rows[ 0 ];
+    return result.rows;
 }
 
 

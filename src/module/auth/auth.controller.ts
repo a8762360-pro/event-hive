@@ -4,6 +4,7 @@ import { auth_services } from "./auth.service";
 const user_register: RequestHandler = async (req, res) => {
     try {
         const result = await auth_services.register(req.body);
+        console.log(req.body)
         res.status(201).json({
             success: true,
             message: "User registered successfully",
@@ -11,16 +12,15 @@ const user_register: RequestHandler = async (req, res) => {
         })
     } catch (error: any) {
         res.status(400).json({
-            success: true,
+            success: false,
             message: " email already registered",
         })
     }
 }
 
-const user_login: RequestHandler = async (req, res) => {
+const user_login: RequestHandler = async (req, res, next) => {
     try {
         const { email, password } = req.body
-        // console.log(req.body);
         const { user, token } = await auth_services.login(email, password);
         res.status(200).json({
             success: true,
@@ -31,10 +31,11 @@ const user_login: RequestHandler = async (req, res) => {
             }
         })
     } catch (error: any) {
-        res.status(401).json({
-            success: false,
-            message: "invalid email or password",
-        })
+        // res.status(401).json({
+        //     success: false,
+        //     message: "invalid email or password",
+        // })
+        next(error)
     }
 }
 

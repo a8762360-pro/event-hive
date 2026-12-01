@@ -36,7 +36,7 @@ const authorizes_roles = (...roles: string[]): RequestHandler => {
         if (!req.user || !roles.includes(req.user.role)) {
             res.status(401).json({
                 success: false,
-                message: "unauthorized access"
+                message: "Unauthorized: User not found!"
             })
             return
         }

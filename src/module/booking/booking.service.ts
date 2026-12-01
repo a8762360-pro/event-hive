@@ -24,7 +24,7 @@ const booking_event = async (user_id: string, payload: booking_event) => {
         }
 
         if (new Date(event.date).getTime() < Date.now()) {
-            throw new AppError("event already passed", 400);
+            throw new AppError("has already passed", 400);
         }
 
         if (event.available_seats < tickets_booked) {

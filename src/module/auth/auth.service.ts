@@ -12,31 +12,42 @@ const register = async (payLoad: IUser) => {
     const result = await pool.query(`
         INSERT INTO users(
         name, email, password, role)
-        VALUES($1,$2, $3, $4) RETURNING name,email,role`,
+        VALUES($1,$2, $3, $4) RETURNING *`,
         [ name, email, hash_password, role ]);
+
+    delete result.rows[ 0 ].password;
 
     return result.rows[ 0 ];
 }
 
-
 const login = async (email: string, password: string) => {
-    const if_user_exists = await pool.query(`
-        SELECT * FROM users WHERE email=$1`, [ email ]);
+    const if_user_exists = await pool.query(
+        `SELECT * FROM users WHERE email = $1`,
+        [ email ]
+    );
 
-    const user = if_user_exists.rows[ 0 ]
+    const user = if_user_exists.rows[ 0 ];
 
-    
-
-    if (!user || !password_helpars.compare_password(password, user.password)) {
-        throw new AppError("user not found");
+    if (!user) {
+        throw new AppError("invalid email or password", 401);
     }
+
+    const isPasswordMatched = await password_helpars.compare_password(
+        password,
+        user.password
+    );
+
+    if (!isPasswordMatched) {
+        throw new AppError("invalid email or password", 401);
+    }
+
     delete user.password;
     delete user.updated_at;
     delete user.created_at;
 
-    const token = await jwt_helpers.genarate_token(user)
-    return { user, token }
-}
+    const token = await jwt_helpers.genarate_token(user);
+    return { user, token };
+};
 
 export const auth_services = {
     register, login

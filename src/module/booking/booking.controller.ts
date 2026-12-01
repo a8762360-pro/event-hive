@@ -73,7 +73,7 @@ const get_user_booking: RequestHandler = async (req, res, next) => {
         res.status(200).json({
             success: true,
             message: "Bookings retrieved successfully",
-            data: `bookings`
+            data: bookings
         })
 
     } catch (error) {
