@@ -5,7 +5,6 @@ import { jwt_helpers } from "../utils/jwt_helpers";
 
 const verify_token: RequestHandler = async (req, res, next) => {
     const auth_header = req.headers.authorization;
-    // console.log(auth_header)
     if (!auth_header) {
         res.status(401).json({
             success: false,
@@ -16,7 +15,6 @@ const verify_token: RequestHandler = async (req, res, next) => {
     try {
 
         const decoded = jwt_helpers.verify_token(auth_header)
-        // console.log(decoded)
 
         req.user = decoded as JwtPayload;
 

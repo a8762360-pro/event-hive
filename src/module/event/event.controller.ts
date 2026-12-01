@@ -4,7 +4,6 @@ import { event_service } from "./event.service";
 const create_event: RequestHandler = async (req, res, next) => {
     try {
         const organizer_id = req.user?.id;
-        console.log(req.user)
 
         if (!organizer_id) {
 
@@ -148,7 +147,6 @@ const delete_event: RequestHandler = async (req, res, next) => {
             })
             return;
         }
-        console.log(id)
 
         const user_id = Number(req.user?.id);
 

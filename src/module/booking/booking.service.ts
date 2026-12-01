@@ -136,8 +136,6 @@ const cancle_booking = async (booking_id: number, user_id: number) => {
         UPDATE bookings SET status=$1 WHERE id=$2 RETURNING *`, [ "cancelled", booking_id ])
 
 
-    console.log("event date", event_time)
-
     return update_time_cancle.rows[0]
 }
 

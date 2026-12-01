@@ -10,7 +10,4 @@ const config = {
     jwt_secret: process.env.JWT_SECRET
 }
 
-
-// console.log(config)
-
 export default config;
