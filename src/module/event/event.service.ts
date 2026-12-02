@@ -89,8 +89,6 @@ const get_all_events = async (search?: string) => {
             `SELECT * FROM events
              WHERE title ILIKE $1
                 OR description ILIKE $1
-                OR category ILIKE $1
-                OR location ILIKE $1
              ORDER BY created_at DESC`,
             [term]
         );

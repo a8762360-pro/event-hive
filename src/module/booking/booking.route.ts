@@ -11,11 +11,14 @@ bookint_router.post(
     booking_controller.booking_event_tickets
 );
 
-bookint_router.get("/",auth.verify_token,booking_controller.get_user_booking
+bookint_router.get(
+    "/",
+    auth.verify_token,
+    booking_controller.get_user_booking
 );
 
 bookint_router.patch(
-    "/:id/cancle",
+    "/:id/cancel",
     auth.verify_token,
     auth.authorizes_roles("attendee", "organizer"),
     booking_controller.calcle_booking

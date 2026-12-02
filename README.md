@@ -4,8 +4,8 @@ A modular RESTful backend API built with Node.js, TypeScript, Express.js, and Po
 
 ## Live Deployment & Video
 
-* **Live API URL:** `https://event-hive-black.vercel.app`
-* **Interview Video Link:** `https://drive.google.com/your-video-link` *(or YouTube unlisted link)*
+* **Live API URL:** `https://event-hive-black.vercel.app/`
+* **Interview Video Link:** `https://drive.google.com/drive/u/1/folders/11cprnJxR-TM4lgvWZ0IzlZP4ddruTbkB` *(or YouTube unlisted link)*
 
 ## Tech Stack
 

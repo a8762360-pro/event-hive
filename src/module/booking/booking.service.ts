@@ -11,10 +11,10 @@ const booking_event = async (user_id: number | string, payload: booking_event) =
 
         const eventRes = await client.query(
             "SELECT * FROM events WHERE id = $1 FOR UPDATE",
-            [event_id]
+            [ event_id ]
         );
 
-        const event = eventRes.rows[0];
+        const event = eventRes.rows[ 0 ];
         if (!event) {
             throw new AppError("event not found", 404);
         }
@@ -36,18 +36,18 @@ const booking_event = async (user_id: number | string, payload: booking_event) =
 
         await client.query(
             "UPDATE events SET available_seats = $1 WHERE id = $2",
-            [updated_seats, event_id]
+            [ updated_seats, event_id ]
         );
 
         const bookingRes = await client.query(
             `INSERT INTO bookings (event_id, attendee_id, tickets_booked, total_price, status)
              VALUES ($1, $2, $3, $4, 'confirmed')
              RETURNING *`,
-            [event_id, user_id, tickets_booked, total_price]
+            [ event_id, user_id, tickets_booked, total_price ]
         );
 
         await client.query("COMMIT");
-        return bookingRes.rows[0];
+        return bookingRes.rows[ 0 ];
     } catch (err) {
         await client.query("ROLLBACK");
         throw err;
@@ -72,7 +72,7 @@ const get_user_booking = async (user_id: number) => {
          INNER JOIN events e ON b.event_id = e.id
          WHERE b.attendee_id = $1
          ORDER BY b.created_at DESC`,
-        [user_id]
+        [ user_id ]
     );
 
     return result.rows.map((row) => ({
@@ -98,10 +98,10 @@ const cancle_booking = async (booking_id: number, user_id: number) => {
 
         const get_booking_query = await client.query(
             `SELECT * FROM bookings WHERE id = $1 FOR UPDATE`,
-            [booking_id]
+            [ booking_id ]
         );
 
-        const booking_data = get_booking_query.rows[0];
+        const booking_data = get_booking_query.rows[ 0 ];
         if (!booking_data) {
             throw new AppError("Not Found", 404);
         }
@@ -116,10 +116,10 @@ const cancle_booking = async (booking_id: number, user_id: number) => {
 
         const get_event_query = await client.query(
             `SELECT * FROM events WHERE id = $1 FOR UPDATE`,
-            [booking_data.event_id]
+            [ booking_data.event_id ]
         );
 
-        const event_data = get_event_query.rows[0];
+        const event_data = get_event_query.rows[ 0 ];
         if (!event_data) {
             throw new AppError("Event Not Found", 404);
         }
@@ -133,17 +133,16 @@ const cancle_booking = async (booking_id: number, user_id: number) => {
             Number(event_data.available_seats) + Number(booking_data.tickets_booked);
 
         await client.query(
-            `UPDATE events SET available_seats = $1 WHERE id = $2`,
-            [restored_seats, booking_data.event_id]
+            `UPDATE events SET available_seats = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
+            [ restored_seats, booking_data.event_id ]
         );
-
         const update_time_cancle = await client.query(
-            `UPDATE bookings SET status = $1 WHERE id = $2 RETURNING *`,
-            ["cancelled", booking_id]
+            `UPDATE bookings SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 RETURNING *`,
+            [ "cancelled", booking_id ]
         );
-
+        
         await client.query("COMMIT");
-        return update_time_cancle.rows[0];
+        return update_time_cancle.rows[ 0 ];
     } catch (err) {
         await client.query("ROLLBACK");
         throw err;

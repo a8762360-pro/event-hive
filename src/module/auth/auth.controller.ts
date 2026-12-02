@@ -20,7 +20,7 @@ const user_login: RequestHandler = async (req, res, next) => {
     const { user, token } = await auth_services.login(email, password);
     res.status(200).json({
       success: true,
-      message: "Login successfully",
+      message: "Login successful",
       data: {
         token,
         user,
