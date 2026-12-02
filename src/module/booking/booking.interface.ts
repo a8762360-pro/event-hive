@@ -1,4 +1,4 @@
 export interface booking_event {
-    event_id: number,
-    tickets_booked: number
+    event_id: number;
+    tickets_booked: number;
 }

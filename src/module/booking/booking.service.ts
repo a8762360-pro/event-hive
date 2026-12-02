@@ -2,7 +2,7 @@ import { pool } from "../../config/db";
 import { AppError } from "../../utils/AppError";
 import type { booking_event } from "./booking.interface";
 
-const booking_event = async (user_id: string, payload: booking_event) => {
+const booking_event = async (user_id: number | string, payload: booking_event) => {
     const { event_id, tickets_booked } = payload;
     const client = await pool.connect();
 
@@ -11,10 +11,10 @@ const booking_event = async (user_id: string, payload: booking_event) => {
 
         const eventRes = await client.query(
             "SELECT * FROM events WHERE id = $1 FOR UPDATE",
-            [ event_id ]
+            [event_id]
         );
 
-        const event = eventRes.rows[ 0 ];
+        const event = eventRes.rows[0];
         if (!event) {
             throw new AppError("event not found", 404);
         }
@@ -27,27 +27,27 @@ const booking_event = async (user_id: string, payload: booking_event) => {
             throw new AppError("has already passed", 400);
         }
 
-        if (event.available_seats < tickets_booked) {
+        if (Number(event.available_seats) < tickets_booked) {
             throw new AppError("insufficient seats", 400);
         }
 
         const total_price = tickets_booked * Number(event.price);
-        const updated_seats = event.available_seats - tickets_booked;
+        const updated_seats = Number(event.available_seats) - tickets_booked;
 
         await client.query(
             "UPDATE events SET available_seats = $1 WHERE id = $2",
-            [ updated_seats, event_id ]
+            [updated_seats, event_id]
         );
 
         const bookingRes = await client.query(
             `INSERT INTO bookings (event_id, attendee_id, tickets_booked, total_price, status)
-         VALUES ($1, $2, $3, $4, 'confirmed')
-         RETURNING *`,
-            [ event_id, user_id, tickets_booked, total_price ]
+             VALUES ($1, $2, $3, $4, 'confirmed')
+             RETURNING *`,
+            [event_id, user_id, tickets_booked, total_price]
         );
 
         await client.query("COMMIT");
-        return bookingRes.rows[ 0 ];
+        return bookingRes.rows[0];
     } catch (err) {
         await client.query("ROLLBACK");
         throw err;
@@ -55,9 +55,6 @@ const booking_event = async (user_id: string, payload: booking_event) => {
         client.release();
     }
 };
-
-
-
 
 const get_user_booking = async (user_id: number) => {
     const result = await pool.query(
@@ -71,11 +68,11 @@ const get_user_booking = async (user_id: number) => {
             e.title AS event_title,
             e.date AS event_date,
             e.location AS event_location
-          FROM bookings b
-          INNER JOIN events e ON b.event_id = e.id
-          WHERE b.attendee_id = $1
-          ORDER BY b.created_at DESC`,
-        [ user_id ]
+         FROM bookings b
+         INNER JOIN events e ON b.event_id = e.id
+         WHERE b.attendee_id = $1
+         ORDER BY b.created_at DESC`,
+        [user_id]
     );
 
     return result.rows.map((row) => ({
@@ -93,52 +90,70 @@ const get_user_booking = async (user_id: number) => {
     }));
 };
 
-
 const cancle_booking = async (booking_id: number, user_id: number) => {
+    const client = await pool.connect();
 
-    const get_booking_query = await pool.query(`
-        SELECT * FROM bookings WHERE id=$1`, [ booking_id ]);
+    try {
+        await client.query("BEGIN");
 
-    const booking_data = get_booking_query.rows[ 0 ];
+        const get_booking_query = await client.query(
+            `SELECT * FROM bookings WHERE id = $1 FOR UPDATE`,
+            [booking_id]
+        );
 
-    if (!booking_data) {
-        throw new AppError("Not Found", 404);
+        const booking_data = get_booking_query.rows[0];
+        if (!booking_data) {
+            throw new AppError("Not Found", 404);
+        }
+
+        if (Number(user_id) !== Number(booking_data.attendee_id)) {
+            throw new AppError("Forbidden", 403);
+        }
+
+        if (booking_data.status === "cancelled") {
+            throw new AppError("Conflict", 409);
+        }
+
+        const get_event_query = await client.query(
+            `SELECT * FROM events WHERE id = $1 FOR UPDATE`,
+            [booking_data.event_id]
+        );
+
+        const event_data = get_event_query.rows[0];
+        if (!event_data) {
+            throw new AppError("Event Not Found", 404);
+        }
+
+        const event_time = new Date(event_data.date).getTime();
+        if (Number.isNaN(event_time) || event_time < Date.now()) {
+            throw new AppError("Bad Request", 400);
+        }
+
+        const restored_seats =
+            Number(event_data.available_seats) + Number(booking_data.tickets_booked);
+
+        await client.query(
+            `UPDATE events SET available_seats = $1 WHERE id = $2`,
+            [restored_seats, booking_data.event_id]
+        );
+
+        const update_time_cancle = await client.query(
+            `UPDATE bookings SET status = $1 WHERE id = $2 RETURNING *`,
+            ["cancelled", booking_id]
+        );
+
+        await client.query("COMMIT");
+        return update_time_cancle.rows[0];
+    } catch (err) {
+        await client.query("ROLLBACK");
+        throw err;
+    } finally {
+        client.release();
     }
-
-    const attendee_id = booking_data.attendee_id;
-
-    if (user_id !== Number(attendee_id)) {
-        throw new AppError("Forbidden", 403)
-    }
-
-    const booking_status = booking_data.status;
-
-    if (booking_status === "cancelled") {
-        throw new AppError("Conflict", 409);
-    }
-
-
-    const get_event_query = await pool.query(`
-        SELECT * FROM events WHERE id=$1`, [ booking_data.event_id ]);
-
-    const event_data = get_event_query.rows[ 0 ];
-
-    const event_time = event_data.date;
-
-    const now_time = new Date();
-
-    if (Number.isNaN(event_time) || event_time < now_time) {
-         throw new AppError("Bad Request", 400)
-    };
-
-
-    const update_time_cancle = await pool.query(`
-        UPDATE bookings SET status=$1 WHERE id=$2 RETURNING *`, [ "cancelled", booking_id ])
-
-
-    return update_time_cancle.rows[0]
-}
+};
 
 export const book_event_services = {
-    booking_event, get_user_booking, cancle_booking
-}
+    booking_event,
+    get_user_booking,
+    cancle_booking,
+};

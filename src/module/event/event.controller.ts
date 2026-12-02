@@ -3,11 +3,14 @@ import { event_service } from "./event.service";
 
 const create_event: RequestHandler = async (req, res, next) => {
     try {
-        const organizer_id = req.user?.id;
+        const organizer_id = Number(req.user?.id);
 
         if (!organizer_id) {
-
-            throw new Error("user id missing")
+            res.status(401).json({
+                success: false,
+                message: "unauthorized access",
+            });
+            return;
         }
 
         const result = await event_service.create_event({
@@ -21,42 +24,43 @@ const create_event: RequestHandler = async (req, res, next) => {
             data: result,
         });
     } catch (error) {
-        next(error)
+        next(error);
     }
 };
 
-
-const get_all_events: RequestHandler = async (req, res) => {
+const get_all_events: RequestHandler = async (req, res, next) => {
     try {
+        const search =
+            typeof req.query.search === "string"
+                ? req.query.search
+                : typeof req.query.q === "string"
+                ? req.query.q
+                : undefined;
 
-        const result = await event_service.get_all_events()
+        const result = await event_service.get_all_events(search);
+
         res.status(200).json({
             success: true,
             message: "Events retrieved successfully",
             data: result,
         });
-    } catch (error: any) {
-        res.status(400).json({
-            success: false,
-            message: error?.message || "Failed to create event",
-        });
+    } catch (error) {
+        next(error);
     }
-}
-
+};
 
 const get_single_event: RequestHandler = async (req, res, next) => {
     try {
-
         const id = Number(req.params.id);
-        if (Number.isNaN(id) || id <= 0) {
+        if (!Number.isInteger(id) || id <= 0) {
             res.status(400).json({
                 success: false,
                 message: "invalid id",
             });
             return;
-        };
+        }
 
-        const result = await event_service.get_single_event(id as string | number)
+        const result = await event_service.get_single_event(id);
         if (!result) {
             res.status(404).json({
                 success: false,
@@ -80,7 +84,7 @@ const get_single_event: RequestHandler = async (req, res, next) => {
             organizer_id: event.organizer_id,
             organizer: organizer || null,
             created_at: event.created_at,
-            updated_at: event.updated_at
+            updated_at: event.updated_at,
         };
 
         res.status(200).json({
@@ -89,17 +93,16 @@ const get_single_event: RequestHandler = async (req, res, next) => {
             data: formattedData,
         });
     } catch (error: any) {
-       next(error)
+        next(error);
     }
-}
+};
 
-
-const update_event: RequestHandler = async (req, res) => {
+const update_event: RequestHandler = async (req, res, next) => {
     try {
         const id = Number(req.params.id);
-        const user_id = req.user?.id;
+        const user_id = Number(req.user?.id);
 
-        if (Number.isNaN(id) || id <= 0) {
+        if (!Number.isInteger(id) || id <= 0) {
             res.status(400).json({
                 success: false,
                 message: "validation failure",
@@ -107,71 +110,62 @@ const update_event: RequestHandler = async (req, res) => {
             return;
         }
 
-
         if (!user_id) {
             res.status(401).json({
                 success: false,
-                message: "unauthorized user"
+                message: "unauthorized user",
             });
             return;
         }
 
-
-        const result = await event_service.update_event(id, user_id, req.body)
-
-
-    
+        const result = await event_service.update_event(id, user_id, req.body);
 
         res.status(200).json({
             success: true,
             message: "Event updated successfully",
-            data: result
+            data: result,
         });
-
-    } catch (error: any) {
-        res.status(400).json({
-            success: false,
-            message: error?.message || "Failed to update event",
-        });
+    } catch (error) {
+        next(error);
     }
-}
+};
 
 const delete_event: RequestHandler = async (req, res, next) => {
     try {
-
         const id = Number(req.params.id);
-        if (Number.isNaN(id) || id < 0) {
+        if (!Number.isInteger(id) || id <= 0) {
             res.status(400).json({
                 success: false,
-                message: "invalid id"
-            })
+                message: "invalid id",
+            });
             return;
         }
 
         const user_id = Number(req.user?.id);
-
-        if (Number.isNaN(user_id) || id < 0) {
-            res.status(400).json({
+        if (!user_id) {
+            res.status(401).json({
                 success: false,
-                message: "unauthorized"
-            })
+                message: "unauthorized",
+            });
             return;
         }
 
-        const result = await event_service.delete_event(id, user_id);
+        await event_service.delete_event(id, user_id);
+
         res.status(200).json({
             success: true,
             message: "Event deleted successfully",
-            data: null
-        })
-
+            data: null,
+        });
     } catch (error) {
-        next(error)
+        next(error);
     }
-}
-
+};
 
 export const event_controller = {
-    create_event, get_all_events, get_single_event, update_event,
-    delete_event
+    create_event,
+    get_all_events,
+    get_single_event,
+    update_event,
+    delete_event,
 };

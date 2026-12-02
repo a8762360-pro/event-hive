@@ -23,7 +23,12 @@ const booking_event_tickets: RequestHandler = async (req, res, next) => {
         const eventId = Number(event_id);
         const tickets = Number(tickets_booked);
 
-        if (!Number.isInteger(eventId) || eventId <= 0 || !Number.isInteger(tickets) || tickets <= 0) {
+        if (
+            !Number.isInteger(eventId) ||
+            eventId <= 0 ||
+            !Number.isInteger(tickets) ||
+            tickets <= 0
+        ) {
             return res.status(400).json({
                 success: false,
                 message: "validation failure",
@@ -41,81 +46,71 @@ const booking_event_tickets: RequestHandler = async (req, res, next) => {
             data: result,
         });
     } catch (error) {
-        next(error)
-
+        next(error);
     }
 };
-
-
 
 const get_user_booking: RequestHandler = async (req, res, next) => {
     try {
         const user_id = Number(req.user?.id);
 
         if (!user_id) {
-            res.status(400).json({
+            res.status(401).json({
                 success: false,
                 message: "unauthorized",
             });
             return;
         }
 
-        const bookings = await book_event_services.get_user_booking(user_id)
-
-        if (!bookings) {
-            res.status(400).json({
-                success: false,
-                message: "unauthorized",
-            });
-            return;
-        }
+        const bookings = await book_event_services.get_user_booking(user_id);
 
         res.status(200).json({
             success: true,
             message: "Bookings retrieved successfully",
-            data: bookings
-        })
-
+            data: bookings,
+        });
     } catch (error) {
-        next(error)
-
+        next(error);
     }
-}
-
+};
 
 const calcle_booking: RequestHandler = async (req, res, next) => {
     try {
-
         const booking_id = Number(req.params.id);
-        if (Number.isNaN(booking_id) || booking_id < 0) {
+        if (!Number.isInteger(booking_id) || booking_id <= 0) {
             res.status(400).json({
                 success: false,
-                message: "invalid id"
+                message: "invalid id",
             });
             return;
         }
 
         const user_id = Number(req.user?.id);
-        if(Number.isNaN(user_id) || user_id < 0){
-            res.status(400).json({
+        if (!user_id) {
+            res.status(401).json({
                 success: false,
-                message: "unauthorized"
+                message: "unauthorized",
             });
             return;
         }
 
-        const result = await book_event_services.cancle_booking(booking_id, user_id)
+        const result = await book_event_services.cancle_booking(
+            booking_id,
+            user_id
+        );
 
         res.status(200).json({
             success: true,
             message: "Booking cancelled successfully",
-            data: result
-        })
+            data: result,
+        });
     } catch (error) {
-        next(error)
+        next(error);
     }
-}
+};
 
 export const booking_controller = {
-    booking_event_tickets, get_user_booking, calcle_booking
-}
+    booking_event_tickets,
+    get_user_booking,
+    calcle_booking,
+};
